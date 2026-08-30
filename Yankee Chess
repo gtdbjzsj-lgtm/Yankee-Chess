@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رسائل الشطرنج</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wood-dark:#1b120c;
+    --wood-mid:#2b1c12;
+    --square-light:#e9dcc3;
+    --square-dark:#8a5a3a;
+    --gold:#c9973f;
+    --ivory:#f3ead9;
+    --ink:#efe6d6;
+    --white-msg:#e9dcc3;
+    --black-msg:#3a2a1c;
+    --capture-accent:#b5473a;
+    --muted:#a9927a;
+    --border:#3d2a1c;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(ellipse at top, #2a1c12 0%, var(--wood-dark) 60%);
+    color:var(--ivory);
+    font-family:'Tajawal',sans-serif;
+    min-height:100vh;
+    padding:18px 14px 40px;
+  }
+  .wrap{max-width:480px;margin:0 auto;}
+
+  header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+  header .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    color:var(--gold);
+    text-transform:uppercase;
+  }
+  header h1{
+    font-family:'Cairo',sans-serif;
+    font-weight:800;
+    font-size:28px;
+    margin:6px 0 4px;
+    color:var(--ivory);
+  }
+  header p{
+    font-size:13px;
+    color:var(--muted);
+    margin:0;
+  }
+
+  .status-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:var(--wood-mid);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:10px 14px;
+    margin-bottom:14px;
+  }
+  .turn-pill{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:'Cairo',sans-serif;
+    font-weight:700;
+    font-size:14px;
+  }
+  .turn-dot{
+    width:14px;height:14px;border-radius:50%;
+    border:2px solid var(--gold);
+  }
+  .turn-dot.white{background:#eee;}
+  .turn-dot.black{background:#151515;}
+  .clock{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--gold);
+  }
+
+  .board-frame{
+    background:linear-gradient(160deg,#3a2717,#1e1409);
+    border-radius:16px;
+    padding:12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(201,151,63,.25);
+    position:relative;
+  }
+  .board{
+    display:grid;
+    grid-template-columns:repeat(8,1fr);
+    grid-template-rows:repeat(8,1fr);
+    aspect-ratio:1/1;
+    border-radius:6px;
+    overflow:hidden;
+    border:2px solid var(--gold);
+  }
+  .sq{
+    position:relative;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(20px,6.5vw,32px);
+    cursor:pointer;
+    user-select:none;
+  }
+  .sq.light{background:var(--square-light);}
+  .sq.dark{background:var(--square-dark);}
+  .sq.selected{outline:3px solid var(--gold); outline-offset:-3px; z-index:2;}
+  .sq.legal::after{
+    content:'';
+    position:absolute;
+    width:22%;height:22%;
+    border-radius:50%;
+    background:rgba(30,20,10,.35);
+  }
+  .sq.legal.has-piece::after{
+    width:90%;height:90%;
+    border-radius:8px;
+    background:transparent;
+    border:3px solid rgba(181,71,58,.65);
+  }
+  .piece.white{color:#f7f2e7; text-shadow:0 1px 2px rgba(0,0,0,.6);}
+  .piece.black{color:#111; text-shadow:0 1px 1px rgba(255,255,255,.15);}
+
+  .pause-overlay{
+    position:absolute;inset:12px;
+    background:rgba(15,10,6,.88);
+    border-radius:10px;
+    display:none;
+    align-items:center;justify-content:center;
+    flex-direction:column;
+    gap:10px;
+    text-align:center;
+    z-index:5;
+  }
+  .pause-overlay.show{display:flex;}
+  .pause-overlay .icon{font-size:34px;}
+  .pause-overlay h3{margin:0;font-family:'Cairo',sans-serif;font-size:18px;}
+  .pause-overlay p{margin:0;color:var(--muted);font-size:13px;max-width:220px;}
+
+  .controls{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+  }
+  button{
+    font-family:'Tajawal',sans-serif;
+    font-weight:700;
+    border:none;
+    cursor:pointer;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  button:active{transform:scale(.97);}
+  .btn{
+    flex:1;
+    padding:12px 10px;
+    border-radius:12px;
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  .btn-pause{
+    background:var(--wood-mid);
+    color:var(--ivory);
+    border:1px solid var(--border);
+  }
+  .btn-pause.active{
+    background:var(--gold);
+    color:#221507;
+  }
+  .btn-invite{
+    background:var(--gold);
+    color:#221507;
+  }
+  .btn-restart{
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--border);
+  }
+
+  .captured-rail{
+    display:flex;
+    gap:14px;
+    margin-top:14px;
+  }
+  .captured-col{
+    flex:1;
+    background:var(--wood-mid);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:8px 10px;
+  }
+  .captured-col h4{
+    margin:0 0 6px;
+    font-size:11px;
+    color:var(--muted);
+    font-weight:500;
+    letter-spacing:.05em;
+  }
+  .captured-icons{
+    display:flex;flex-wrap:wrap;gap:3px;
+    min-height:22px;
+    font-size:17px;
+  }
+
+  .log-section{
+    margin-top:20px;
+  }
+  .log-section h3{
+    font-family:'Cairo',sans-serif;
+    font-size:15px;
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .log-section h3::before{
+    content:'';
+    width:4px;height:16px;
+    background:var(--capture-accent);
+    border-radius:2px;
+    display:inline-block;
+  }
+  .msg-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    max-height:260px;
+    overflow-y:auto;
+    padding-inline-start:2px;
+  }
+  .msg-empty{
+    color:var(--muted);
+    font-size:13px;
+    text-align:center;
+    padding:20px 10px;
+    border:1px dashed var(--border);
+    border-radius:12px;
+  }
+  .msg{
+    padding:10px 12px;
+    border-radius:12px;
+    font-size:13.5px;
+    line-height:1.5;
+    max-width:88%;
+    position:relative;
+  }
+  .msg.white-msg{
+    background:var(--white-msg);
+    color:#241a0f;
+    align-self:flex-start;
+    border-bottom-left-radius:3px;
+  }
+  .msg.black-msg{
+    background:var(--black-msg);
+    color:var(--ivory);
+    align-self:flex-end;
+    border-bottom-right-radius:3px;
+  }
+  .msg .meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    opacity:.65;
+    margin-bottom:4px;
+    display:block;
+  }
+
+  /* modal */
+  .modal-backdrop{
+    position:fixed;inset:0;
+    background:rgba(10,6,3,.72);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:50;
+  }
+  .modal-backdrop.show{display:flex;}
+  .modal{
+    background:var(--wood-mid);
+    border:1px solid var(--gold);
+    border-radius:18px 18px 0 0;
+    padding:20px 18px 22px;
+    width:100%;
+    max-width:480px;
+    animation:slideup .25s ease;
+  }
+  @keyframes slideup{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal .capture-line{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(181,71,58,.15);
+    border:1px solid rgba(181,71,58,.4);
+    padding:8px 12px;
+    border-radius:10px;
+    font-size:13px;
+    margin-bottom:14px;
+  }
+  .modal .capture-line .cap-icon{font-size:22px;}
+  .modal h3{
+    margin:0 0 4px;
+    font-family:'Cairo',sans-serif;
+    font-size:17px;
+  }
+  .modal p.sub{
+    margin:0 0 14px;
+    color:var(--muted);
+    font-size:12.5px;
+  }
+  .modal textarea{
+    width:100%;
+    min-height:80px;
+    background:#1b120c;
+    border:1px solid var(--border);
+    border-radius:12px;
+    color:var(--ivory);
+    padding:10px 12px;
+    font-family:'Tajawal',sans-serif;
+    font-size:14px;
+    resize:none;
+    margin-bottom:12px;
+  }
+  .modal textarea:focus{outline:2px solid var(--gold);}
+  .modal-actions{display:flex;gap:10px;}
+  .btn-send{background:var(--gold);color:#221507;flex:2;}
+  .btn-skip{background:transparent;border:1px solid var(--border);color:var(--muted);flex:1;}
+
+  /* invite modal */
+  .invite-box{
+    background:#1b120c;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:10px 12px;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .invite-box input{
+    flex:1;
+    background:transparent;
+    border:none;
+    color:var(--ivory);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    direction:ltr;
+    text-align:left;
+  }
+  .invite-box input:focus{outline:none;}
+  .btn-copy{
+    background:var(--gold);
+    color:#221507;
+    padding:8px 12px;
+    border-radius:8px;
+    font-size:12px;
+  }
+  .flash-message{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    padding:10%;
+    z-index:20;
+    pointer-events:none;
+    background:radial-gradient(circle at center, rgba(10,6,3,.55) 0%, rgba(10,6,3,.2) 55%, transparent 100%);
+    border-radius:12px;
+  }
+  .flash-message.show{
+    display:flex;
+    animation:flashFade 3.4s ease forwards;
+  }
+  .flash-message .flash-inner{
+    background:#0a0a0a;
+    border:1px solid rgba(255,255,255,.15);
+    box-shadow:0 6px 20px rgba(0,0,0,.55);
+    border-radius:16px;
+    padding:14px 20px;
+    text-align:center;
+    max-width:92%;
+    font-family:'Cairo',sans-serif;
+    font-weight:700;
+    font-size:clamp(15px,4.6vw,20px);
+    line-height:1.7;
+    color:#fff;
+  }
+  @keyframes flashFade{
+    0%{opacity:0;}
+    8%{opacity:1;}
+    85%{opacity:1;}
+    100%{opacity:0;}
+  }
+
+  .scramble-char{
+    display:inline-block;
+    transition:color .12s ease;
+  }
+  .scramble-char.scrambling{
+    color:#2c2c2c;
+    text-shadow:-1.5px 0 #6b1f1f, 1.5px 0 #1f3f6b;
+  }
+  .scramble-char.locked{
+    color:#ffffff;
+    text-shadow:none;
+    animation:charPop .25s ease;
+  }
+  @keyframes charPop{
+    0%{transform:scale(1.5);}
+    100%{transform:scale(1);}
+  }
+
+  .sent-badge{
+    background:#0a0a0a;
+    padding:7px 22px;
+    border-radius:20px;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:.14em;
+    border:1px solid rgba(255,255,255,.15);
+    box-shadow:0 4px 14px rgba(0,0,0,.5);
+    opacity:0;
+    transform:translateY(8px) scale(.95);
+    transition:opacity .3s ease, transform .3s ease;
+    min-width:64px;
+    text-align:center;
+    direction:rtl;
+  }
+  .sent-badge.show{
+    opacity:1;
+    transform:translateY(0) scale(1);
+  }
+
+  .note{
+    font-size:11.5px;
+    color:var(--muted);
+    line-height:1.6;
+    background:rgba(255,255,255,.03);
+    border-radius:10px;
+    padding:10px 12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Chess · Messages</div>
+  </header>
+
+  <div class="status-bar">
+    <div class="turn-pill">
+      <span class="turn-dot white" id="turnDot"></span>
+      <span id="turnText">دور الأبيض</span>
+    </div>
+    <div class="clock" id="clockText">00:00</div>
+  </div>
+
+  <div class="board-frame">
+    <div class="board" id="board"></div>
+    <div class="pause-overlay" id="pauseOverlay">
+      <div class="icon">⏸</div>
+      <h3>اللعبة متوقفة</h3>
+      <p>اضغط "استئناف" لمتابعة اللعب من حيث توقفتم</p>
+    </div>
+    <div class="flash-message" id="flashMessage">
+  <div class="flash-inner" id="flashMessageText"></div>
+  <div class="sent-badge" id="sentBadge"></div>
+</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-pause" id="pauseBtn">⏸ إيقاف اللعب</button>
+    <button class="btn btn-invite" id="inviteBtn">🔗 دعوة صديق</button>
+  </div>
+  <div class="controls">
+    <button class="btn btn-restart" id="restartBtn">↺ بدء لعبة جديدة</button>
+  </div>
+
+  <div class="captured-rail">
+    <div class="captured-col">
+      <h4>قطع أُخذت من الأبيض</h4>
+      <div class="captured-icons" id="capturedWhite"></div>
+    </div>
+    <div class="captured-col">
+      <h4>قطع أُخذت من الأسود</h4>
+      <div class="captured-icons" id="capturedBlack"></div>
+    </div>
+  </div>
+
+  <div class="log-section">
+    <h3>الرسائل عند كل أكل قطعة</h3>
+    <div class="msg-list" id="msgList">
+      <div class="msg-empty" id="msgEmpty">لم تُؤكل أي قطعة بعد — أول رسالة تظهر هنا فور أول أكلة 👀</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Capture message modal -->
+<div class="modal-backdrop" id="captureModal">
+  <div class="modal">
+    <div class="capture-line">
+      <span class="cap-icon" id="capIcon">♟</span>
+      <span id="capText">أكلت قطعة خصمك — اكتب له رسالة قصيرة</span>
+    </div>
+    <h3 id="modalTitle">أرسل رسالة إلى خصمك</h3>
+    <p class="sub">هذه الرسالة ستظهر في سجل اللعبة لكليكما</p>
+    <textarea id="msgInput" placeholder="مثلاً: خذها هدية 😄 أو استعد للي جاي..."></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-skip" id="skipMsgBtn">تخطي</button>
+      <button class="btn btn-send" id="sendMsgBtn">إرسال</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invite modal -->
+<div class="modal-backdrop" id="inviteModal">
+  <div class="modal">
+    <h3>ادعُ صديقك للعب</h3>
+    <p class="sub">أرسل هذا الرابط لصديقك ليلعب معك</p>
+    <div class="invite-box">
+      <input type="text" id="inviteLink" readonly>
+      <button class="btn-copy" id="copyLinkBtn">نسخ</button>
+    </div>
+    <div class="note">
+      ملاحظة: هذا عرض تجريبي للفكرة. اللعبة الآن تُلعب على نفس الجهاز بالتناوب (مرر الجهاز بين اللاعبين). لتفعيل اللعب الحي بين جهازين عبر الرابط فعلاً، يحتاج التطبيق خادمًا (backend) يربط اللاعبين لحظيًا — هذا جزء يُبنى في الخطوة التالية من التطوير.
+    </div>
+    <div class="modal-actions" style="margin-top:12px;">
+      <button class="btn btn-skip" id="closeInviteBtn" style="flex:1;">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PIECES = {
+  wK:'♔', wQ:'♕', wR:'♖', wB:'♗', wN:'♘', wP:'♙',
+  bK:'♚', bQ:'♛', bR:'♜', bB:'♝', bN:'♞', bP:'♟'
+};
+
+function initialBoard(){
+  const b = Array.from({length:8},()=>Array(8).fill(null));
+  const back = ['R','N','B','Q','K','B','N','R'];
+  for(let c=0;c<8;c++){
+    b[0][c] = 'b'+back[c];
+    b[1][c] = 'bP';
+    b[6][c] = 'wP';
+    b[7][c] = 'w'+back[c];
+  }
+  return b;
+}
+
+let board = initialBoard();
+let turn = 'w';
+let selected = null; // {r,c}
+let legalMoves = [];
+let paused = false;
+let seconds = 0;
+let timerId = null;
+let capturedWhite = []; // pieces captured belonging to white (i.e. black captured them)
+let capturedBlack = [];
+let pendingMove = null; // {from, to, capturedPiece, moverColor}
+
+const boardEl = document.getElementById('board');
+const turnText = document.getElementById('turnText');
+const turnDot = document.getElementById('turnDot');
+const clockText = document.getElementById('clockText');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const pauseBtn = document.getElementById('pauseBtn');
+const capturedWhiteEl = document.getElementById('capturedWhite');
+const capturedBlackEl = document.getElementById('capturedBlack');
+const msgList = document.getElementById('msgList');
+const msgEmpty = document.getElementById('msgEmpty');
+
+function render(){
+  boardEl.innerHTML = '';
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const sq = document.createElement('div');
+      const isLight = (r+c)%2===0;
+      sq.className = 'sq ' + (isLight?'light':'dark');
+      sq.dataset.r = r; sq.dataset.c = c;
+      const piece = board[r][c];
+      if(piece){
+        const span = document.createElement('span');
+        span.className = 'piece ' + (piece[0]==='w'?'white':'black');
+        span.textContent = PIECES[piece];
+        sq.appendChild(span);
+      }
+      if(selected && selected.r===r && selected.c===c){
+        sq.classList.add('selected');
+      }
+      const lm = legalMoves.find(m=>m.r===r && m.c===c);
+      if(lm){
+        sq.classList.add('legal');
+        if(piece) sq.classList.add('has-piece');
+      }
+      sq.addEventListener('click', onSquareClick);
+      boardEl.appendChild(sq);
+    }
+  }
+  turnText.textContent = turn==='w' ? 'دور الأبيض' : 'دور الأسود';
+  turnDot.className = 'turn-dot ' + (turn==='w'?'white':'black');
+}
+
+function inBounds(r,c){ return r>=0 && r<8 && c>=0 && c<8; }
+
+function pieceMoves(r,c){
+  const piece = board[r][c];
+  if(!piece) return [];
+  const color = piece[0], type = piece[1];
+  const moves = [];
+  const enemy = color==='w' ? 'b' : 'w';
+
+  function addIfValid(rr,cc,captureOnly=false,noCaptureOnly=false){
+    if(!inBounds(rr,cc)) return false;
+    const target = board[rr][cc];
+    if(!target){
+      if(!captureOnly) moves.push({r:rr,c:cc});
+      return true; // empty, can continue sliding
+    } else if(target[0]===enemy){
+      if(!noCaptureOnly) moves.push({r:rr,c:cc});
+      return false; // blocked after capture
+    } else {
+      return false; // own piece, blocked
+    }
+  }
+
+  function slide(dirs){
+    for(const [dr,dc] of dirs){
+      let rr=r+dr, cc=c+dc;
+      while(inBounds(rr,cc)){
+        const cont = addIfValid(rr,cc);
+        if(!cont) break;
+        rr+=dr; cc+=dc;
+      }
+    }
+  }
+
+  if(type==='P'){
+    const dir = color==='w' ? -1 : 1;
+    const startRow = color==='w' ? 6 : 1;
+    if(inBounds(r+dir,c) && !board[r+dir][c]){
+      moves.push({r:r+dir,c:c});
+      if(r===startRow && !board[r+2*dir][c]){
+        moves.push({r:r+2*dir,c:c});
+      }
+    }
+    for(const dc of [-1,1]){
+      const rr=r+dir, cc=c+dc;
+      if(inBounds(rr,cc) && board[rr][cc] && board[rr][cc][0]===enemy){
+        moves.push({r:rr,c:cc});
+      }
+    }
+  } else if(type==='N'){
+    const deltas = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for(const [dr,dc] of deltas){
+      const rr=r+dr, cc=c+dc;
+      if(inBounds(rr,cc)){
+        const target = board[rr][cc];
+        if(!target || target[0]===enemy) moves.push({r:rr,c:cc});
+      }
+    }
+  } else if(type==='B'){
+    slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+  } else if(type==='R'){
+    slide([[-1,0],[1,0],[0,-1],[0,1]]);
+  } else if(type==='Q'){
+    slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+  } else if(type==='K'){
+    for(let dr=-1;dr<=1;dr++){
+      for(let dc=-1;dc<=1;dc++){
+        if(dr===0 && dc===0) continue;
+        const rr=r+dr, cc=c+dc;
+        if(inBounds(rr,cc)){
+          const target = board[rr][cc];
+          if(!target || target[0]===enemy) moves.push({r:rr,c:cc});
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+function onSquareClick(e){
+  if(paused) return;
+  const r = parseInt(e.currentTarget.dataset.r);
+  const c = parseInt(e.currentTarget.dataset.c);
+  const piece = board[r][c];
+
+  if(selected){
+    const move = legalMoves.find(m=>m.r===r && m.c===c);
+    if(move){
+      makeMove(selected, {r,c});
+      selected = null; legalMoves = [];
+      render();
+      return;
+    }
+    if(piece && piece[0]===turn){
+      selected = {r,c};
+      legalMoves = pieceMoves(r,c);
+      render();
+      return;
+    }
+    selected = null; legalMoves = [];
+    render();
+    return;
+  }
+
+  if(piece && piece[0]===turn){
+    selected = {r,c};
+    legalMoves = pieceMoves(r,c);
+    render();
+  }
+}
+
+function makeMove(from,to){
+  const moverPiece = board[from.r][from.c];
+  const capturedPiece = board[to.r][to.c];
+  const moverColor = moverPiece[0];
+
+  board[to.r][to.c] = moverPiece;
+  board[from.r][from.c] = null;
+
+  if(moverPiece[1]==='P'){
+    if((moverColor==='w' && to.r===0) || (moverColor==='b' && to.r===7)){
+      board[to.r][to.c] = moverColor+'Q';
+    }
+  }
+
+  if(capturedPiece){
+    if(capturedPiece[0]==='w'){
+      capturedWhite.push(capturedPiece);
+    } else {
+      capturedBlack.push(capturedPiece);
+    }
+    renderCaptured();
+    pendingMove = { capturedPiece, moverColor };
+    openCaptureModal(capturedPiece, moverColor);
+  } else {
+    turn = turn==='w' ? 'b' : 'w';
+  }
+}
+
+function renderCaptured(){
+  capturedWhiteEl.innerHTML = capturedWhite.map(p=>`<span>${PIECES[p]}</span>`).join('');
+  capturedBlackEl.innerHTML = capturedBlack.map(p=>`<span>${PIECES[p]}</span>`).join('');
+}
+
+const captureModal = document.getElementById('captureModal');
+const capIcon = document.getElementById('capIcon');
+const capText = document.getElementById('capText');
+const modalTitle = document.getElementById('modalTitle');
+const msgInput = document.getElementById('msgInput');
+const sendMsgBtn = document.getElementById('sendMsgBtn');
+const skipMsgBtn = document.getElementById('skipMsgBtn');
+
+function openCaptureModal(capturedPiece, moverColor){
+  const moverName = moverColor==='w' ? 'الأبيض' : 'الأسود';
+  const capturedName = capturedPiece[0]==='w' ? 'الأبيض' : 'الأسود';
+  capIcon.textContent = PIECES[capturedPiece];
+  capText.textContent = `لاعب ${moverName} أكل قطعة ${capturedName} — اكتب رسالة له`;
+  modalTitle.textContent = `رسالة من ${moverName} إلى خصمه`;
+  msgInput.value = '';
+  captureModal.classList.add('show');
+  setTimeout(()=>msgInput.focus(), 200);
+}
+
+function closeCaptureModal(){
+  captureModal.classList.remove('show');
+  turn = turn==='w' ? 'b' : 'w';
+  render();
+}
+
+function addMessage(text, color){
+  msgEmpty.style.display = 'none';
+  const div = document.createElement('div');
+  div.className = 'msg ' + (color==='w' ? 'white-msg' : 'black-msg');
+  const senderName = color==='w' ? 'الأبيض' : 'الأسود';
+  div.innerHTML = `<span class="meta">${senderName} · بعد أكل قطعة</span>${escapeHtml(text)}`;
+  msgList.appendChild(div);
+  msgList.scrollTop = msgList.scrollHeight;
+  flashMessage(text);
+}
+
+let flashTimeoutId = null;
+let badgeTimeoutId = null;
+let scrambleTimerId = null;
+
+function randomArabicChunk(len){
+  const chars = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+  let out = '';
+  for(let i=0;i<len;i++){
+    out += chars[Math.floor(Math.random()*chars.length)];
+  }
+  return out;
+}
+
+function scrambleReveal(el, finalText, totalSteps=14, stepMs=90){
+  clearInterval(scrambleTimerId);
+  const words = finalText.split(' ').filter(w => w.length > 0);
+  const total = words.length;
+  let step = 0;
+  scrambleTimerId = setInterval(()=>{
+    step++;
+    const lockedCount = Math.floor((step/totalSteps)*total);
+    const html = words.map((w,i)=>{
+      if(i < lockedCount){
+        return `<span class="scramble-char locked">${escapeHtml(w)}</span>`;
+      }
+      return `<span class="scramble-char scrambling">${escapeHtml(randomArabicChunk(w.length))}</span>`;
+    }).join(' ');
+    el.innerHTML = html;
+    if(step>=totalSteps){
+      clearInterval(scrambleTimerId);
+      el.innerHTML = words.map(w => `<span class="scramble-char locked">${escapeHtml(w)}</span>`).join(' ');
+    }
+  }, stepMs);
+}
+
+function flashMessage(text){
+  const overlay = document.getElementById('flashMessage');
+  const inner = document.getElementById('flashMessageText');
+  const badge = document.getElementById('sentBadge');
+
+  clearTimeout(flashTimeoutId);
+  clearTimeout(badgeTimeoutId);
+  clearInterval(scrambleTimerId);
+  overlay.classList.remove('show');
+  badge.classList.remove('show');
+  badge.innerHTML = '';
+  inner.innerHTML = '';
+  void overlay.offsetWidth;
+
+  overlay.classList.add('show');
+
+  const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+  const msgSteps = Math.min(20, Math.max(8, wordCount * 3));
+  const msgStepMs = 90;
+  scrambleReveal(inner, text, msgSteps, msgStepMs);
+
+  const msgRevealTime = msgSteps * msgStepMs + 250;
+  badgeTimeoutId = setTimeout(()=>{
+    badge.classList.add('show');
+    scrambleReveal(badge, 'مُرسَل ✓');
+  }, msgRevealTime);
+
+  const totalTime = msgRevealTime + 1800;
+  flashTimeoutId = setTimeout(()=>{
+    overlay.classList.remove('show');
+  }, totalTime);
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+sendMsgBtn.addEventListener('click', ()=>{
+  const text = msgInput.value.trim();
+  if(text && pendingMove){
+    addMessage(text, pendingMove.moverColor);
+  }
+  pendingMove = null;
+  closeCaptureModal();
+});
+
+skipMsgBtn.addEventListener('click', ()=>{
+  pendingMove = null;
+  closeCaptureModal();
+});
+
+pauseBtn.addEventListener('click', ()=>{
+  paused = !paused;
+  pauseOverlay.classList.toggle('show', paused);
+  pauseBtn.classList.toggle('active', paused);
+  pauseBtn.textContent = paused ? '▶ استئناف اللعب' : '⏸ إيقاف اللعب';
+  if(paused){
+    clearInterval(timerId);
+  } else {
+    startTimer();
+  }
+});
+
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(()=>{
+    if(!paused){
+      seconds++;
+      const m = String(Math.floor(seconds/60)).padStart(2,'0');
+      const s = String(seconds%60).padStart(2,'0');
+      clockText.textContent = `${m}:${s}`;
+    }
+  },1000);
+}
+
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  board = initialBoard();
+  turn = 'w';
+  selected = null; legalMoves = [];
+  capturedWhite = []; capturedBlack = [];
+  seconds = 0;
+  clockText.textContent = '00:00';
+  msgList.innerHTML = '';
+  msgList.appendChild(msgEmpty);
+  msgEmpty.style.display = 'block';
+  renderCaptured();
+  render();
+});
+
+const inviteModal = document.getElementById('inviteModal');
+const inviteLink = document.getElementById('inviteLink');
+document.getElementById('inviteBtn').addEventListener('click', ()=>{
+  const id = Math.random().toString(36).slice(2,9);
+  inviteLink.value = `${location.origin}${location.pathname}?game=${id}`;
+  inviteModal.classList.add('show');
+});
+document.getElementById('closeInviteBtn').addEventListener('click', ()=>{
+  inviteModal.classList.remove('show');
+});
+document.getElementById('copyLinkBtn').addEventListener('click', ()=>{
+  inviteLink.select();
+  document.execCommand('copy');
+  const btn = document.getElementById('copyLinkBtn');
+  const old = btn.textContent;
+  btn.textContent = 'تم النسخ ✓';
+  setTimeout(()=>btn.textContent = old, 1500);
+});
+
+render();
+renderCaptured();
+startTimer();
+</script>
+</body>
+</html>
